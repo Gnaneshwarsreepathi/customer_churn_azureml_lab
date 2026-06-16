@@ -1,0 +1,15 @@
+$schema: https://azuremlschemas.azureedge.net/latest/managedOnlineDeployment.schema.json
+
+name: blue
+endpoint_name: customer-churn-endpoint-gnanesh
+
+model: azureml:customer-churn-model:1
+
+code_configuration:
+  code: ../src
+  scoring_script: score.py
+
+environment: azureml:churn-inference-env:3
+
+instance_type: Standard_DS2_v2
+instance_count: 1

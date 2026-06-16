@@ -1,0 +1,20 @@
+{
+  "data": [
+    {
+      "gender": "Male",
+      "senior_citizen": 0,
+      "partner": "Yes",
+      "dependents": "No",
+      "tenure_months": 24,
+      "phone_service": "Yes",
+      "internet_service": "Fiber optic",
+      "contract": "Month-to-month",
+      "paperless_billing": "Yes",
+      "payment_method": "Electronic check",
+      "monthly_charges": 85.5,
+      "total_charges": 2050.5,
+      "support_tickets": 2,
+      "usage_gb": 150
+    }
+  ]
+}

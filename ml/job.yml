@@ -1,0 +1,20 @@
+$schema: https://azuremlschemas.azureedge.net/latest/commandJob.schema.json
+type: command
+display_name: train-customer-churn-model
+experiment_name: customer-churn-lab
+code: ../src
+command: >-
+  python train.py
+  --data ${{inputs.churn_data}}
+  --model_dir ${{outputs.model_output}}
+environment:
+  image: mcr.microsoft.com/azureml/openmpi4.1.0-ubuntu20.04:latest
+  conda_file: ../src/conda.yaml
+compute: azureml:cpu-cluster
+inputs:
+  churn_data:
+    type: uri_file
+    path: ../data/customer_churn.csv
+outputs:
+  model_output:
+    type: uri_folder

@@ -1,0 +1,17 @@
+$schema: https://azuremlschemas.azureedge.net/latest/environment.schema.json
+
+name: churn-inference-env
+
+image: mcr.microsoft.com/azureml/openmpi4.1.0-ubuntu20.04
+
+conda_file:
+  channels:
+    - conda-forge
+  dependencies:
+    - python=3.10
+    - pip
+    - pip:
+        - pandas
+        - scikit-learn==1.5.1
+        - joblib
+        - azureml-inference-server-http

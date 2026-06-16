@@ -1,0 +1,91 @@
+trigger:
+  branches:
+    include:
+      - main
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  azureServiceConnection: 'YOUR-AZURE-SERVICE-CONNECTION'
+  resourceGroup: 'YOUR-RG-NAME'
+  workspaceName: 'YOUR-AZUREML-WORKSPACE-NAME'
+  location: 'eastus'
+  modelName: 'customer-churn-model'
+  endpointName: 'customer-churn-endpoint'
+
+stages:
+- stage: Train_Register_Deploy
+  displayName: Train, Register and Deploy Churn Model
+  jobs:
+  - job: RunAzureML
+    displayName: Run Azure ML Job
+    steps:
+    - checkout: self
+
+    - task: AzureCLI@2
+      displayName: Install Azure ML CLI extension
+      inputs:
+        azureSubscription: $(azureServiceConnection)
+        scriptType: bash
+        scriptLocation: inlineScript
+        inlineScript: |
+          az extension add -n ml -y || az extension update -n ml
+          az configure --defaults group=$(resourceGroup) workspace=$(workspaceName) location=$(location)
+
+    - task: AzureCLI@2
+      displayName: Create compute if not exists
+      inputs:
+        azureSubscription: $(azureServiceConnection)
+        scriptType: bash
+        scriptLocation: inlineScript
+        inlineScript: |
+          az ml compute show --name cpu-cluster || az ml compute create --file ml/compute.yml
+
+    - task: AzureCLI@2
+      displayName: Train model in Azure ML
+      inputs:
+        azureSubscription: $(azureServiceConnection)
+        scriptType: bash
+        scriptLocation: inlineScript
+        inlineScript: |
+          JOB_NAME=$(az ml job create --file ml/job.yml --query name -o tsv)
+          echo "Azure ML job name: $JOB_NAME"
+          az ml job stream --name $JOB_NAME
+          echo "##vso[task.setvariable variable=JOB_NAME]$JOB_NAME"
+
+    - task: AzureCLI@2
+      displayName: Register model from job output
+      inputs:
+        azureSubscription: $(azureServiceConnection)
+        scriptType: bash
+        scriptLocation: inlineScript
+        inlineScript: |
+          az ml model create             --name $(modelName)             --type custom_model             --path azureml://jobs/$(JOB_NAME)/outputs/model_output/paths/
+
+    - task: AzureCLI@2
+      displayName: Create or update online endpoint
+      inputs:
+        azureSubscription: $(azureServiceConnection)
+        scriptType: bash
+        scriptLocation: inlineScript
+        inlineScript: |
+          az ml online-endpoint show --name $(endpointName) || az ml online-endpoint create --file ml/endpoint.yml
+
+    - task: AzureCLI@2
+      displayName: Deploy model to managed online endpoint
+      inputs:
+        azureSubscription: $(azureServiceConnection)
+        scriptType: bash
+        scriptLocation: inlineScript
+        inlineScript: |
+          az ml online-deployment create --file ml/deployment.yml --all-traffic
+
+    - task: AzureCLI@2
+      displayName: Test endpoint
+      inputs:
+        azureSubscription: $(azureServiceConnection)
+        scriptType: bash
+        scriptLocation: inlineScript
+        inlineScript: |
+          az ml online-endpoint invoke             --name $(endpointName)             --request-file test/sample-request.json
